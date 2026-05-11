@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Portfolio CDG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --bg: #FAF7F2; --white: #fff; --beige: #F0EAE0; --accent: #96755A;
+      --accent-light: #D4C4B0; --text: #2D2A26; --text2: #7A7267;
+      --border: #E8E0D6; --radius: 12px; --shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+    .admin-layout { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+
+    .sidebar {
+      background:var(--text); color:#fff; padding:30px 20px;
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .sidebar h2 { font-size:1.2rem; margin-bottom:20px; }
+    .sidebar h2 span { color:var(--accent-light); }
+    .sidebar a {
+      display:flex; align-items:center; gap:10px;
+      padding:12px 16px; border-radius:8px; color:rgba(255,255,255,0.7);
+      text-decoration:none; font-size:0.88rem; font-weight:500; transition:0.2s;
+    }
+    .sidebar a:hover, .sidebar a.active { background:rgba(255,255,255,0.1); color:#fff; }
+    .sidebar .back-link { margin-top:auto; font-size:0.82rem; color:rgba(255,255,255,0.5); }
+
+    .admin-main { padding:40px; overflow-y:auto; }
+    .admin-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+    .admin-header h1 { font-size:1.6rem; }
+
+    .data-table { width:100%; border-collapse:collapse; background:var(--white); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+    .data-table th { background:var(--beige); padding:14px 16px; text-align:left; font-size:0.8rem; text-transform:uppercase; letter-spacing:1px; color:var(--text2); font-weight:600; }
+    .data-table td { padding:14px 16px; border-bottom:1px solid var(--border); font-size:0.88rem; vertical-align:top; }
+    .data-table tr:last-child td { border-bottom:none; }
+    .data-table tr:hover td { background:rgba(240,234,224,0.3); }
+    .data-table .thumb { width:80px; height:50px; border-radius:6px; object-fit:cover; background:var(--beige); }
+
+    .badge { display:inline-block; padding:3px 8px; background:var(--beige); border-radius:20px; font-size:0.72rem; font-weight:600; color:var(--accent); margin:2px; }
+
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:10px 20px; border-radius:8px; font-size:0.85rem; font-weight:600; border:none; cursor:pointer; transition:0.2s; text-decoration:none; }
+    .btn-primary { background:var(--accent); color:#fff; }
+    .btn-primary:hover { opacity:0.9; }
+    .btn-danger { background:#dc3545; color:#fff; }
+    .btn-danger:hover { opacity:0.9; }
+    .btn-sm { padding:6px 12px; font-size:0.78rem; }
+    .btn-outline { background:transparent; border:1.5px solid var(--border); color:var(--text); }
+    .btn-outline:hover { border-color:var(--accent); }
+    .action-btns { display:flex; gap:6px; }
+
+    .modal-overlay {
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4);
+      z-index:1000; align-items:center; justify-content:center;
+    }
+    .modal-overlay.open { display:flex; }
+    .modal {
+      background:var(--white); border-radius:var(--radius); padding:32px;
+      width:90%; max-width:560px; max-height:90vh; overflow-y:auto;
+      box-shadow:0 16px 48px rgba(0,0,0,0.15);
+    }
+    .modal h2 { font-size:1.2rem; margin-bottom:20px; }
+    .modal .form-group { margin-bottom:16px; }
+    .modal label { display:block; font-size:0.82rem; font-weight:600; margin-bottom:6px; }
+    .modal input, .modal textarea {
+      width:100%; padding:10px 14px; border:1.5px solid var(--border);
+      border-radius:8px; font-family:inherit; font-size:0.88rem; outline:none; transition:0.2s;
+    }
+    .modal input:focus, .modal textarea:focus { border-color:var(--accent); }
+    .modal textarea { resize:vertical; min-height:80px; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+    .modal .help-text { font-size:0.75rem; color:var(--text2); margin-top:4px; }
+    .modal .preview-img { margin-top:8px; max-width:100%; border-radius:8px; border:1px solid var(--border); display:none; }
+
+    .file-upload-area {
+      border:2px dashed var(--border); border-radius:8px; padding:20px; text-align:center;
+      cursor:pointer; transition:0.2s; position:relative;
+    }
+    .file-upload-area:hover { border-color:var(--accent); background:rgba(150,117,90,0.05); }
+    .file-upload-area input[type="file"] {
+      position:absolute; inset:0; opacity:0; cursor:pointer;
+    }
+    .file-upload-area .upload-text { font-size:0.85rem; color:var(--text2); }
+    .file-upload-area .upload-text strong { color:var(--accent); }
+    .file-upload-preview { margin-top:10px; max-width:100%; border-radius:8px; display:none; }
+
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .empty-state { text-align:center; padding:60px 20px; color:var(--text2); }
+    .empty-state p { font-size:1rem; margin-bottom:16px; }
+
+    .toast {
+      position:fixed; bottom:30px; right:30px; padding:14px 24px;
+      background:var(--text); color:#fff; border-radius:8px;
+      font-size:0.88rem; font-weight:500; box-shadow:var(--shadow);
+      transform:translateY(100px); opacity:0; transition:0.3s; z-index:2000;
+    }
+    .toast.show { transform:translateY(0); opacity:1; }
+
+    @media(max-width:768px) {
+      .admin-layout { grid-template-columns:1fr; }
+      .sidebar { flex-direction:row; overflow-x:auto; padding:16px; gap:4px; }
+      .sidebar h2 { display:none; }
+      .sidebar .back-link { margin-top:0; }
+      .admin-main { padding:20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="admin-layout">
+  <nav class="sidebar">
+    <h2>C<span>.</span>DG Admin</h2>
+    <a href="#" class="active" data-tab="projects">📁 Proyectos</a>
+    <a href="#" data-tab="experience">💼 Experiencia</a>
+    <a href="index.html" class="back-link">← Volver al portfolio</a>
+  </nav>
+
+  <main class="admin-main">
+    <!-- PROJECTS -->
+    <div class="tab-panel active" id="panel-projects">
+      <div class="admin-header">
+        <h1>Proyectos</h1>
+        <button class="btn btn-primary" onclick="openModal('project')">+ Nuevo proyecto</button>
+      </div>
+      <table class="data-table" id="table-projects">
+        <thead><tr><th>Imagen</th><th>Título</th><th>Stack</th><th>Acciones</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="empty-projects" style="display:none"><p>No hay proyectos todavía</p><button class="btn btn-primary" onclick="openModal('project')">Agregar proyecto</button></div>
+    </div>
+
+    <!-- EXPERIENCE -->
+    <div class="tab-panel" id="panel-experience">
+      <div class="admin-header">
+        <h1>Experiencia</h1>
+        <button class="btn btn-primary" onclick="openModal('experience')">+ Nueva experiencia</button>
+      </div>
+      <table class="data-table" id="table-experience">
+        <thead><tr><th>Empresa</th><th>Rol</th><th>Período</th><th>Acciones</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="empty-experience" style="display:none"><p>No hay experiencia todavía</p><button class="btn btn-primary" onclick="openModal('experience')">Agregar experiencia</button></div>
+    </div>
+
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Nuevo</h2>
+    <form id="modalForm"></form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = 'https://pkpmyzcolvoewlyxbchs.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrcG15emNvbHZvZXdseXhiY2hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MzY2NzAsImV4cCI6MjA5NDAxMjY3MH0.HwUlzVyPloSRG-eLmsw3cAee4PFaojNnRtMTNYFNj_E';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let editingId = null, editingType = null;
+
+// Helper: GitHub URL → OpenGraph image
+function ghOgImg(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'github.com') {
+      return 'https://opengraph.githubassets.com/1' + u.pathname.replace(/\/$/, '');
+    }
+  } catch(e) {}
+  return '';
+}
+
+// Tab Navigation
+document.querySelectorAll('.sidebar a[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+    link.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + link.dataset.tab).classList.add('active');
+  });
+});
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null; editingType = null;
+}
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+function openModal(type, data = null) {
+  editingType = type;
+  editingId = data?.id || null;
+  const title = document.getElementById('modalTitle');
+  const form = document.getElementById('modalForm');
+  const labels = { project:'Proyecto', experience:'Experiencia' };
+  title.textContent = (data ? 'Editar ' : 'Nuevo ') + labels[type];
+
+  const forms = {
+    project: `
+      <div class="form-group"><label>Título *</label><input name="title" required value="${data?.title||''}"></div>
+      <div class="form-group"><label>Descripción</label><textarea name="description">${data?.description||''}</textarea></div>
+      <div class="form-group">
+        <label>Imagen del proyecto</label>
+        <div class="file-upload-area" id="fileUploadArea">
+          <input type="file" name="image_file" accept="image/*" onchange="previewUploadedImage(this)">
+          <div class="upload-text">📷 <strong>Click aquí</strong> o arrastrá una imagen</div>
+        </div>
+        <img class="file-upload-preview" id="uploadPreview" src="${data?.image_url||''}" style="display:${data?.image_url?'block':'none'}" alt="Preview">
+        <input type="hidden" name="image_url" value="${data?.image_url||""}">
+        <p class="help-text">Formatos: JPG, PNG, WebP. Máx 5MB.</p>
+        ${data?.image_url ? `<p class="help-text" style="color:var(--accent)">✅ Ya tiene imagen cargada</p>` : ''}
+      </div>
+      <div class="form-group"><label>URL GitHub del proyecto</label><input name="code_url" value="${data?.code_url||""}" placeholder="https://github.com/usuario/repo"></div>
+      <div class="form-group"><label>URL del proyecto (demo/deploy)</label><input name="demo_url" value="${data?.demo_url||""}" placeholder="https://mi-proyecto.vercel.app"><p class="help-text">Link al que lleva el botón "Ver proyecto"</p></div>
+      <div class="form-group"><label>Stack</label><input name="stack" value="${(data?.stack||[]).join(', ')}"><p class="help-text">Separado por comas: React, Node.js, PostgreSQL</p></div>
+      <div class="form-group"><label>Orden</label><input type="number" name="sort_order" value="${data?.sort_order||0}"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button><button type="submit" class="btn btn-primary">Guardar</button></div>`,
+    experience: `
+      <div class="form-group"><label>Empresa *</label><input name="company" required value="${data?.company||''}"></div>
+      <div class="form-group"><label>Rol *</label><input name="role" required value="${data?.role||''}"></div>
+      <div class="form-group"><label>Período *</label><input name="period" required value="${data?.period||""}" placeholder="Ene 2024 — Presente"></div>
+      <div class="form-group"><label>Puntos clave</label><textarea name="highlights">${(data?.highlights||[]).join('\n')}</textarea><p class="help-text">Un punto por línea</p></div>
+      <div class="form-group"><label>Orden</label><input type="number" name="sort_order" value="${data?.sort_order||0}"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button><button type="submit" class="btn btn-primary">Guardar</button></div>`
+  };
+
+  form.innerHTML = forms[type];
+  form.onsubmit = (e) => { e.preventDefault(); saveItem(type); };
+  document.getElementById('modalOverlay').classList.add('open');
+  // Show existing image preview if editing a project with image
+  if (type === 'project' && data?.image_url) {
+    const preview = document.getElementById('uploadPreview');
+    if (preview) { preview.src = data.image_url; preview.style.display = 'block'; }
+  }
+}
+
+// Preview uploaded image in modal
+function previewUploadedImage(input) {
+  const preview = document.getElementById('uploadPreview');
+  if (!preview) return;
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+// Upload image to Supabase Storage
+async function uploadProjectImage(file) {
+  const fileName = `project_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+  const { data, error } = await sb.storage
+    .from('portfolio-images')
+    .upload(fileName, file, { cacheControl: '3600', upsert: false });
+  if (error) throw new Error('Error al subir imagen: ' + error.message);
+  const { data: urlData } = sb.storage.from('portfolio-images').getPublicUrl(fileName);
+  return urlData.publicUrl;
+}
+
+async function saveItem(type) {
+  const form = document.getElementById('modalForm');
+  const fd = new FormData(form);
+  const table = 'portfolio_' + (type === 'project' ? 'projects' : type);
+  let payload = {};
+
+  if (type === 'project') {
+    // Check if there's a file to upload
+    const fileInput = form.querySelector('input[name="image_file"]');
+    let imageUrl = fd.get('image_url') || '';
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      try {
+        toast('📤 Subiendo imagen...');
+        imageUrl = await uploadProjectImage(fileInput.files[0]);
+      } catch (uploadErr) {
+        toast('❌ ' + uploadErr.message);
+        return;
+      }
+    }
+    payload = {
+      title: fd.get('title'), description: fd.get('description'),
+      image_url: imageUrl, demo_url: fd.get('demo_url'),
+      code_url: fd.get('code_url'), sort_order: parseInt(fd.get('sort_order')) || 0,
+      stack: fd.get('stack').split(',').map(s => s.trim()).filter(Boolean)
+    };
+  } else if (type === 'experience') {
+    payload = {
+      company: fd.get('company'), role: fd.get('role'), period: fd.get('period'),
+      sort_order: parseInt(fd.get('sort_order')) || 0,
+      highlights: fd.get('highlights').split('\n').map(s => s.trim()).filter(Boolean)
+    };
+  }
+
+  try {
+    if (editingId) {
+      const { error } = await sb.from(table).update(payload).eq('id', editingId);
+      if (error) throw error;
+      toast('✅ Actualizado correctamente');
+    } else {
+      const { error } = await sb.from(table).insert(payload);
+      if (error) throw error;
+      toast('✅ Creado correctamente');
+    }
+    closeModal();
+    loadAll();
+  } catch (err) {
+    toast('❌ Error: ' + err.message);
+  }
+}
+
+async function deleteItem(type, id) {
+  if (!confirm('¿Estás seguro de eliminar este elemento?')) return;
+  const table = 'portfolio_' + (type === 'project' ? 'projects' : type);
+  try {
+    const { error } = await sb.from(table).delete().eq('id', id);
+    if (error) throw error;
+    toast('🗑 Eliminado');
+    loadAll();
+  } catch (err) {
+    toast('❌ Error: ' + err.message);
+  }
+}
+
+function loadAll() { loadProjects(); loadExperience(); }
+
+async function loadProjects() {
+  const { data } = await sb.from('portfolio_projects').select('*').order('sort_order');
+  const tbody = document.querySelector('#table-projects tbody');
+  const empty = document.getElementById('empty-projects');
+  if (!data?.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(p => {
+    const imgSrc = p.image_url || ghOgImg(p.code_url || '');
+    return `<tr>
+    <td>${imgSrc ? `<img class="thumb" src="${imgSrc}" alt="">` : '—'}</td>
+    <td><strong>${p.title}</strong><br><small style="color:var(--text2)">${(p.description||'').substring(0,60)}...</small></td>
+    <td>${(p.stack||[]).map(s=>`<span class="badge">${s}</span>`).join('')}</td>
+    <td><div class="action-btns"><button class="btn btn-sm btn-outline" onclick='openModal("project",${JSON.stringify(p).replace(/'/g,"&#39;")})'>✏ Editar</button><button class="btn btn-sm btn-danger" onclick="deleteItem('project','${p.id}')">🗑</button></div></td>
+  </tr>`;
+  }).join('');
+}
+
+async function loadExperience() {
+  const { data } = await sb.from('portfolio_experience').select('*').order('sort_order');
+  const tbody = document.querySelector('#table-experience tbody');
+  const empty = document.getElementById('empty-experience');
+  if (!data?.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(e => `<tr>
+    <td><strong>${e.company}</strong></td><td>${e.role}</td><td>${e.period}</td>
+    <td><div class="action-btns"><button class="btn btn-sm btn-outline" onclick='openModal("experience",${JSON.stringify(e).replace(/'/g,"&#39;")})'>✏ Editar</button><button class="btn btn-sm btn-danger" onclick="deleteItem('experience','${e.id}')">🗑</button></div></td>
+  </tr>`).join('');
+}
+
+
+
+loadAll();
+</script>
+</body>
+</html>
